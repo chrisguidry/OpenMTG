@@ -26,6 +26,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${DB_PASSWORD}@db/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      AUTH_PROXY_HEADER: ${AUTH_PROXY_HEADER:-}
       CONFIG_PATH: /config
       UPLOADS_PATH: /data/uploads
       NOTEL: ${NOTEL:-}

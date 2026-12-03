@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from database import get_db
+import auth_proxy
 import jwt_secret
 import models
 
@@ -62,7 +63,9 @@ def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    proxy_header = os.environ.get("AUTH_PROXY_HEADER")
+    # Parsed the same way as at container start (auth_proxy.py), which already refused an
+    # invalid name, so the backend reads the header nginx was told to pass on.
+    proxy_header = auth_proxy.parse(os.environ.get("AUTH_PROXY_HEADER"))
     if proxy_header:
         username = request.headers.get(proxy_header)
         if username is not None:

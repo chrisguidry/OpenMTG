@@ -34,10 +34,13 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 RUN rm -f /etc/nginx/sites-enabled/default
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Client address handling. entrypoint.sh rewrites both from TRUSTED_PROXIES at every start;
-# these defaults (trust no reverse proxy) apply if it does not run.
+# Client address and proxy sign-in handling. entrypoint.sh rewrites these from TRUSTED_PROXIES
+# and AUTH_PROXY_HEADER at every start; these defaults (trust no reverse proxy) apply if it does
+# not run.
 RUN mkdir -p /etc/nginx/openmtg && \
-    echo "# TRUSTED_PROXIES not applied: X-Forwarded-For is ignored." > /etc/nginx/openmtg/real_ip.conf
+    echo "# TRUSTED_PROXIES not applied: X-Forwarded-For is ignored." > /etc/nginx/openmtg/real_ip.conf && \
+    echo "# AUTH_PROXY_HEADER not applied." > /etc/nginx/openmtg/auth_proxy_http.conf && \
+    echo "# AUTH_PROXY_HEADER not applied." > /etc/nginx/openmtg/auth_proxy_location.conf
 ENV FORWARDED_ALLOW_IPS=127.0.0.1
 
 # Process supervisor config

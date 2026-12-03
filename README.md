@@ -171,7 +171,7 @@ All configuration is done via the `.env` file or the admin **Settings** panel in
 | `TRADES_PATH` | Path for trade history database | `./trades` |
 | `TRUSTED_PROXIES` | Addresses or networks of your own reverse proxy (comma-separated). Only these may report the client address in `X-Forwarded-For`. Leave empty if OpenMTG is not behind a reverse proxy | *(empty)* |
 | `NOTEL` | Option to disable telemetry settings | Not present by default |
-| `AUTH_PROXY_HEADER` | Header name to trust for reverse-proxy authentication | Not present by default |
+| `AUTH_PROXY_HEADER` | Header your authenticating reverse proxy sends with the username. Accepted only from addresses in `TRUSTED_PROXIES` | Not present by default |
 
 ### Reverse-Proxy Authentication
 
@@ -183,7 +183,18 @@ AUTH_PROXY_HEADER=Remote-User
 
 When the header names an existing, active OpenMTG user, requests are authenticated as that user with no separate login. Accounts are not created automatically, so an admin must create each user first. Regular token login keeps working for requests without the header.
 
-> **Warning:** Only enable this behind a reverse proxy that sets or strips this header on every request. Anyone who can reach OpenMTG directly can impersonate any user by sending the header themselves.
+`AUTH_PROXY_HEADER` needs `TRUSTED_PROXIES`. OpenMTG accepts the header only from a connection that comes from an address in `TRUSTED_PROXIES`, and removes it from every other request, so a client that reaches OpenMTG directly cannot sign in as someone else by sending the header. The check uses the address that connected, not the one in `X-Forwarded-For`. For example, with your proxy at `172.30.0.2`:
+
+```bash
+AUTH_PROXY_HEADER=Remote-User
+TRUSTED_PROXIES=172.30.0.2
+```
+
+With `AUTH_PROXY_HEADER` set and `TRUSTED_PROXIES` empty, OpenMTG removes the header from every request and logs a warning at start: nobody can sign in through the proxy until you set `TRUSTED_PROXIES`. The header name may contain only letters, digits, and hyphens, and may not be one nginx sets or uses to frame the request (`Host`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Proto`, `Connection`, `Content-Length`, `Transfer-Encoding`); OpenMTG refuses to start on any other name.
+
+> **Warning:** Your reverse proxy must still set or strip this header on every request it forwards. OpenMTG trusts whatever the proxy sends, including a header a client sent through the proxy.
+
+> **Warning:** If your reverse proxy runs on the Docker host and reaches OpenMTG through a published port, `TRUSTED_PROXIES` names the Docker bridge gateway (such as `172.17.0.1`). Docker forwards some other connections to the published port from that same gateway address, for example connections over IPv6 or to `localhost`, so those clients would be trusted to sign in as anyone. In that setup, publish the port only on `127.0.0.1` (`"127.0.0.1:8080:80"`) or put the proxy on OpenMTG's Docker network and publish no port at all.
 
 > **Behind a reverse proxy?** (Caddy, Traefik, Nginx Proxy Manager, Cloudflare Tunnel, ...) Set `TRUSTED_PROXIES` to the proxy's address as OpenMTG sees it, or every user will share the proxy's address for login lockouts and rate limits. See [Configuration Reference](https://github.com/DredBaron/OpenMTG/wiki/Configuration-Reference#running-behind-a-reverse-proxy) for an example and how to find the address.
 

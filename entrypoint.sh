@@ -11,6 +11,11 @@ python jwt_secret.py
 FORWARDED_ALLOW_IPS=$(python trusted_proxies.py /etc/nginx/openmtg/real_ip.conf)
 export FORWARDED_ALLOW_IPS
 
+# Header an authenticating reverse proxy names the user in (AUTH_PROXY_HEADER). Refuses to start
+# on an invalid name, and writes the nginx includes that pass it on only from TRUSTED_PROXIES.
+# With TRUSTED_PROXIES empty, nginx removes it from every request and this prints a warning.
+python auth_proxy.py /etc/nginx/openmtg
+
 LOCK_FILE="${CONFIG_PATH:-/config}/db_backend.lock"
 case "$DATABASE_URL" in
   sqlite*) CURRENT_BACKEND=sqlite ;;

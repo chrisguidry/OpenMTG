@@ -188,6 +188,13 @@ class TestAuthProxy:
         assert r.status_code == 200
         assert r.json()["username"] == regular_user.username
 
+    def test_header_name_is_read_like_the_startup_check_reads_it(self, client, db, monkeypatch):
+        # auth_proxy.py strips the name when it writes nginx's config, so the backend must too.
+        monkeypatch.setenv("AUTH_PROXY_HEADER", " Remote-User ")
+        make_user(db, username="alice")
+        r = client.get("/auth/me", headers={"Remote-User": "alice"})
+        assert r.status_code == 200
+
     def test_token_works_when_header_absent(self, client, regular_user, regular_headers, monkeypatch):
         monkeypatch.setenv("AUTH_PROXY_HEADER", "Remote-User")
         r = client.get("/auth/me", headers=regular_headers)
